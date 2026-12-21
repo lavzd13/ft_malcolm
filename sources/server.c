@@ -7,7 +7,7 @@ int create_socket(interface_info_t *interface) {
 
     raw_socket = socket(AF_PACKET, SOCK_RAW, htons(ETH_P_ARP));
     if (raw_socket < 0) {
-        fprintf(stderr, "ft_malcolm: socket() failed");
+        fprintf(stderr, "ft_malcolm: socket() failed\n");
         return -1;
     }
 
@@ -18,7 +18,7 @@ int create_socket(interface_info_t *interface) {
 
     socket_bind = bind(raw_socket, (struct sockaddr*)&server_addr, sizeof(server_addr));
     if (socket_bind < 0) {
-        fprintf(stderr, "ft_malcolm: bind() failed");
+        fprintf(stderr, "ft_malcolm: bind() failed\n");
         close(raw_socket);
         return -1;
     }
@@ -38,8 +38,8 @@ int start(interface_info_t *interface,cli_arg_t *cli_args, int socket_fd) {
             return 1;
         }
         if (rec <= 0) {
-            if (rec == -1 && g_shutdown == 0) {
-                fprintf(stderr, "ft_malcolm: recvfrom() failed");
+            if (rec == -1) {
+                fprintf(stderr, "ft_malcolm: recvfrom() failed\n");
                 close(socket_fd);
                 return -1;
             }
@@ -71,7 +71,7 @@ int start(interface_info_t *interface,cli_arg_t *cli_args, int socket_fd) {
     addr.sll_halen = 6;
     addr.sll_family = AF_PACKET;
     addr.sll_ifindex = interface->index;
-    ft_memcpy(addr.sll_addr, cli_args->target_MAC, sizeof(cli_args->source_MAC));
+    ft_memcpy(addr.sll_addr, cli_args->target_MAC, sizeof(cli_args->target_MAC));
 
     arp->oper = htons(2);
     ft_memcpy(arp->sha, cli_args->source_MAC, sizeof(cli_args->source_MAC));
@@ -85,7 +85,7 @@ int start(interface_info_t *interface,cli_arg_t *cli_args, int socket_fd) {
     ssize_t send = sendto(socket_fd, buffer, sizeof(eth_head_t) + sizeof(arp_packet_t), 0, (struct sockaddr *)&addr, sizeof(addr));
     if (send <= 0) {
         close(socket_fd);
-        fprintf(stderr, "ft_malcolm: sendto() failed");
+        fprintf(stderr, "ft_malcolm: sendto() failed\n");
         return -1;
     }
 

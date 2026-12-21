@@ -30,7 +30,7 @@ int main(int argc, char **argv) {
 
     cli_arg_t cli_args;
     ft_bzero(&cli_args, sizeof(cli_arg_t));
-    if (!initialize(argv, &cli_args))
+    if (initialize(argv, &cli_args) == -1)
         return -1;
 
     int socket_fd = create_socket(&interface);
