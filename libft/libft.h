@@ -59,7 +59,7 @@ void	ft_putnbr_fd(int n, int fd);
 int		ft_len_double(char **arr);
 int		ft_len(char *arr);
 void	ft_strcat (char *str, char c);
-int	    ft_atoi_base(char *str, char *base);
+unsigned int    ft_atoi_base(char *str, char *base);
 
 t_list	*ft_lstnew(void *content);
 void	ft_lstadd_front(t_list **lst, t_list *newl);

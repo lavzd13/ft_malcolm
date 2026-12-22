@@ -9,6 +9,7 @@
 /*   Updated: 2023/07/25 13:43:58 by jlomic           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
+#include "./libft.h"
 
 int	basecheck(char *str)
 {
@@ -34,10 +35,10 @@ int	basecheck(char *str)
 	return (i);
 }
 
-long long	whitespace(char *str, long long *ptr)
+unsigned int	whitespace(char *str, unsigned int *ptr)
 {
-	long long	i;
-	long long	count;
+	unsigned int	i;
+	unsigned int	count;
 
 	i = 0;
 	count = 1;
@@ -55,9 +56,9 @@ long long	whitespace(char *str, long long *ptr)
 	return (count);
 }
 
-long long	findbase(char str, char *base)
+unsigned int	findbase(char str, char *base)
 {
-	long long	num;
+	unsigned int	num;
 
 	num = 0;
 	while (base[num] != '\0')
@@ -69,13 +70,13 @@ long long	findbase(char str, char *base)
 	return (-1);
 }
 
-long long	ft_atoi_base(char *str, char *base)
+unsigned int	ft_atoi_base(char *str, char *base)
 {
-	long long	i;
-	long long	minus;
-	long long	num;
-	long long	num2;
-	long long	len;
+	unsigned int	i;
+	int	minus;
+	unsigned int	num;
+	int	num2;
+	unsigned int	len;
 
 	i = 0;
 	num = 0;
@@ -95,13 +96,8 @@ long long	ft_atoi_base(char *str, char *base)
 	return (0);
 }
 
-
-/* #include<stdio.h>
-int	main()
-{
-	char arr[] = "ffbb";
-	char base[] = "0123456789abcdef";
-	int a = ft_atoi_base(arr, base);
-	printf("%d", a);
+/* int	main() {
+	// char arr[] = "3232235777";
+	// char base[] = "0123456789";
 }
  */
