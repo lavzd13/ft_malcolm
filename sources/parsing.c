@@ -1,44 +1,24 @@
 #include "../includes/main.h"
 
-char *decToIP(unsigned int n)
-{
-    char *ip = malloc(16);
-    if (!ip)
-        return NULL;
-
-    snprintf(ip, 16, "%u.%u.%u.%u",
-        (n >> 24) & 0xFF,
-        (n >> 16) & 0xFF,
-        (n >> 8) & 0xFF,
-        n & 0xFF);
-    return ip;
-}
 
 int parse_IP(char *input_address) {
     if (input_address == NULL)
         return 0;
     size_t len = ft_strlen(input_address);
-    int IP_format = 1;
-    for (size_t i = 0; i < len; i++) {
-        if (input_address[i] == '.')
-            IP_format = 0;
+    int IP_format = check_format(input_address, len);
+    char *IP = convertIP(input_address, IP_format);
+    if (!IP) {
+        return 0;
     }
-    char *IP;
-    if (IP_format == 1)
-        IP = decToIP(ft_atoi(input_address));
-    else
-        IP = input_address;
     len = ft_strlen(IP);
     if (len > 15 || len < 7) {
         fprintf(stderr, "ft_malcolm: unknown host or invalid IP address: (%s)\n", IP);
-        if (IP_format == 1)
-            free(IP);
+        freeIP(IP, IP_format);
         return 0;
     }
     if (!ft_isdigit(IP[0])) {
         fprintf(stderr, "ft_malcolm: unknown host or invalid IP address: (%s)\n", IP);
-        if (IP_format == 1)
-            free(IP);
+        freeIP(IP, IP_format);
         return 0;
     }
     char octet[16] = "";
@@ -52,8 +32,7 @@ int parse_IP(char *input_address) {
             if (IP[i] == '.') {
                 if (octet[0] == '\0' || ft_atoi(octet) < 0 || ft_atoi(octet) > 255 || (ft_strlen(octet) > 1 && octet[0] == '0')) {
                     fprintf(stderr, "ft_malcolm: unknown host or invalid IP address: (%s)\n", IP);
-                    if (IP_format == 1)
-                        free(IP);
+                    freeIP(IP, IP_format);
                     return 0;
                 }
                 octet_count++;
@@ -63,24 +42,20 @@ int parse_IP(char *input_address) {
         }
         else {
             fprintf(stderr, "ft_malcolm: unknown host or invalid IP address: (%s)\n", IP);
-            if (IP_format == 1)
-                free(IP);
+            freeIP(IP, IP_format);
             return 0;
         }
     }
     if (octet_count != 3 || octet[0] == '\0' || digit_count > 3 || ft_atoi(octet) < 0 || ft_atoi(octet) > 255 || (ft_strlen(octet) > 1 && octet[0] == '0')) {
         fprintf(stderr, "ft_malcolm: unknown host or invalid IP address: (%s)\n", IP);
-        if (IP_format == 1)
-            free(IP);
+        freeIP(IP, IP_format);
         return 0;
     }
+    freeIP(IP, IP_format);
     return 1;
 };
 
 
-// sest polja, u svakom polju moze biti hexadecimalni broj znaci ABCDEF i 0-9, svako polje razdvojeno sa :
-// verovatno cu slican sistem kao i za IP adresu da idem kroz string i cuvam polja
-// xx:xx:xx:xx:xx:xx 0 <= x <= 9 or x = "ABCDEF"
 int check_for_hex(char c) {
     char *hex_chars = "ABCDEFabcdef";
     for (size_t i = 0; i < ft_strlen(hex_chars); i++)

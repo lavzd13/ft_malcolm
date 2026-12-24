@@ -28,13 +28,25 @@ int init_MAC(char *cli, unsigned char *MAC) {
 }
 
 int initialize(char **argv, cli_arg_t *args) {
-    if (init_IP(argv[1], &args->source_IP) != 1 ||
-        init_IP(argv[3], &args->target_IP) != 1 ) {
+    int ip1_format = check_format(argv[1], ft_strlen(argv[1]));
+    int ip2_format = check_format(argv[3], ft_strlen(argv[3]));
+    char *ip1 = convertIP(argv[1], ip1_format);
+    char *ip2 = convertIP(argv[3], ip2_format);
+    if (!ip1 || !ip2)
+        return -1;
+    if (init_IP(ip1, &args->source_IP) != 1 ||
+        init_IP(ip2, &args->target_IP) != 1 ) {
+        freeIP(ip1, ip1_format);
+        freeIP(ip2, ip2_format);
         return -1;
         }
     if (init_MAC(argv[2], args->source_MAC) != 1 ||
         init_MAC(argv[4], args->target_MAC) != 1) {
+        freeIP(ip1, ip1_format);
+        freeIP(ip2, ip2_format);
         return -1;
         }
+    freeIP(ip1, ip1_format);
+    freeIP(ip2, ip2_format);
     return 1;
 }

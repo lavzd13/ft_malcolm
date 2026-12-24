@@ -57,8 +57,13 @@ int start(interface_info_t *interface,cli_arg_t *cli_args, int socket_fd) {
                         printf(":");
                 }
                 char spa[INET_ADDRSTRLEN + 1];
-                inet_ntop(AF_INET, arp->spa, spa, INET_ADDRSTRLEN);
-                printf("\nIP address of request: %s\n", spa);
+                if (inet_ntop(AF_INET, arp->spa, spa, INET_ADDRSTRLEN))
+                    printf("\nIP address of request: %s\n", spa);
+                else {
+                    fprintf(stderr, "ft_malcolm: inet_ntop() failed\n");
+                    close(socket_fd);
+                    return -1;
+                }
                 break;
             }
         }

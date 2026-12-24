@@ -62,5 +62,8 @@ interface_info_t *find_interface(interface_info_t *interface);
 int               initialize(char **argv, cli_arg_t *args);
 int               start(interface_info_t *interface, cli_arg_t *cli_args, int socket_fd);
 void              signalHandler(int sig);
+char             *convertIP(char *input_address, int IP_format);
+int               check_format(char *input_address, size_t len);
+void              freeIP(char *IP, int format);
 
 #endif
