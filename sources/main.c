@@ -3,20 +3,12 @@
 volatile sig_atomic_t g_shutdown = 0;
 
 int main(int argc, char **argv) {
-    if (argc != 5) {
-        printf("Proper usage: ./ft_malcolm <source_IP> <source_MAC> <target_IP> <target_MAC>\n");
+    if (argc < 5 || argc > 7) {
+        printf("Proper usage: ./ft_malcolm <flags> <source_IP> <source_MAC> <target_IP> <target_MAC> <flags>\n");
         return 1;
-    };
-    for (int i = 1; i < argc; i++) {
-        if (i % 2 != 0) {
-            if (!parse_IP(argv[i]))
-                return 1;
-        }
-        else {
-            if (!parse_MAC(argv[i]))
-                return 1;
-        }
     }
+    if (check_args(argv, argc))
+        return -1;
 
     struct sigaction sig;
     ft_bzero(&sig, sizeof(sig));
@@ -38,7 +30,9 @@ int main(int argc, char **argv) {
         return -1;
 
     int status = start(&interface, &cli_args, socket_fd);
-    if (status < 0)
+    if (status < 0) {
+        close(socket_fd);
         return -1;
+    }
     return 0;
 };

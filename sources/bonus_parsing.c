@@ -1,5 +1,11 @@
 #include "../includes/main.h"
 
+
+void freeIP(char *IP, int format) {
+    if (format != 0)
+        free(IP);
+}
+
 char *decToIP(unsigned int n)
 {
     char *ip = malloc(16);
@@ -55,6 +61,8 @@ int check_format(char *input_address, size_t len) {
     int num = 0;
     int alpha = 0;
     int dot = 0;
+    if (!ft_isalnum(input_address[0]))
+        return -1;
     for (size_t i = 0; i < len; i++) {
         if (ft_isdigit(input_address[i]))
             num = 1;
@@ -106,7 +114,39 @@ char *convertIP(char *input_address, int IP_format) {
     return IP;
 }
 
-void freeIP(char *IP, int format) {
-    if (format != 0)
-        free(IP);
+int check_flag(char *arg) {
+    printf("FOUND FLAG: %s\n", arg);
+    if (!ft_strncmp(arg, "--help", sizeof(arg)))
+        return 15; // 15 means we found flag
+    else if (!ft_strncmp(arg, "-h", sizeof(arg)))
+        return 15;
+    else if (!ft_strncmp(arg, "--force", sizeof(arg)))
+        return 15;
+    else if (!ft_strncmp(arg, "-f", sizeof(arg)))
+        return 15;
+    else
+        return 0;
+}
+
+int check_input(char *arg, int index, int argc) {
+    if (arg[0] == '-' && (index == 1 || index == (argc - 1)))
+        return check_flag(arg);
+    return 0;
+}
+
+int check_args(char **argv, int argc) {
+    // int order = 0;
+    // int flag = 0;
+    for (int i = 1; i < argc; i++) {
+        check_input(argv[i], i, argc);
+        if (i % 2 != 0) {
+            if (!parse_IP(argv[i]))
+                return 1;
+        }
+        else {
+            if (!parse_MAC(argv[i]))
+                return 1;
+        }
+    }
+    return 0;
 }

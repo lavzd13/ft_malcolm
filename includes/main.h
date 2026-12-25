@@ -65,5 +65,6 @@ void              signalHandler(int sig);
 char             *convertIP(char *input_address, int IP_format);
 int               check_format(char *input_address, size_t len);
 void              freeIP(char *IP, int format);
+int               check_args(char **argv, int argc);
 
 #endif
