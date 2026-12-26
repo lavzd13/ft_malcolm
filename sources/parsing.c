@@ -53,7 +53,7 @@ int parse_IP(char *input_address) {
     }
     freeIP(IP, IP_format);
     return 1;
-};
+}
 
 
 int check_for_hex(char c) {
@@ -96,5 +96,5 @@ int parse_MAC(char *MAC) {
             return 0;
         }
     }
-    return 1;
-};
+    return 2;
+}

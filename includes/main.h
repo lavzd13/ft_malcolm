@@ -11,6 +11,7 @@
 #include <signal.h>
 #include <net/if.h>
 #include <ifaddrs.h>
+#include <sys/time.h>
 #include <arpa/inet.h>
 #include <sys/types.h>
 #include <netinet/in.h>
@@ -18,7 +19,6 @@
 #include "../libft/libft.h"
 #include <linux/if_ether.h>
 #include <netpacket/packet.h>
-
 
 extern volatile sig_atomic_t g_shutdown;
 
@@ -96,5 +96,6 @@ void                print_mac(const char *label, unsigned char *mac);
 void                print_packet_verbose(eth_head_t *eth, arp_packet_t *arp);
 void                print_ip(const char *label, unsigned char *ip);
 void                print_request(eth_head_t *eth_head, arp_packet_t *arp, cli_arg_t *cli_args);
+int                 init_program(char **argv, int argc);
 
 #endif

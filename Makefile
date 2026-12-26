@@ -11,7 +11,7 @@ OBJECTSDIR = ./.objects
 OBJECTS = $(addprefix $(OBJECTSDIR)/, $(SOURCES:.c=.o))
 
 CC = cc
-CFLAGS = -g -Wall -Wextra -Werror
+CFLAGS = -g -Wall -Wextra -Werror -pedantic
 
 DEPFILES = $(OBJECTS:.o=.d)
 

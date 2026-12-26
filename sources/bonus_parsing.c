@@ -66,11 +66,7 @@ char *convertIP(char *input_address, int IP_format) {
     else if (IP_format == 0)
         IP = input_address;
     else if (IP_format == 1) {
-        int decimal = ft_atoi(input_address);
-        if (decimal < 0) {
-            fprintf(stderr, "ft_malcolm: decimal representation of IP must be unsigned int\n");
-            return NULL;
-        }
+        unsigned int decimal = ft_atoi_base(input_address, "0123456789");
         IP = decToIP(decimal);
         if (!IP) {
             fprintf(stderr, "ft_malcolm: decToIp() failed\n");
@@ -147,14 +143,14 @@ int check_if_IP(char *arg) {
     for (size_t i = 0; i < ft_strlen(arg); i++)
         if (!ft_isalnum(arg[i]) && arg[i] != '.')
             return 0;
-    return 1;
+    return parse_IP(arg);
 }
 
 int check_if_MAC(char *arg) {
     for (size_t i = 0; i < ft_strlen(arg); i++)
         if (!ft_isalnum(arg[i]) && arg[i] != ':')
             return 0;
-    return 2;
+    return parse_MAC(arg);
 }
 
 int check_input(char *arg, raw_input_t *raw_input, int order) {
@@ -163,8 +159,10 @@ int check_input(char *arg, raw_input_t *raw_input, int order) {
     int ret = check_if_IP(arg);
     if (ret == 0) {
         ret = check_if_MAC(arg);
-        if (ret == 0)
+        if (ret == 0) {
             fprintf(stderr, "ft_malcolm: invalid argument (%s) provided\n", arg);
+            return ret;
+        }
         if (order == 1)
             raw_input->source_MAC = arg;
         else if (order == 3)

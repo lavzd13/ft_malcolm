@@ -69,9 +69,43 @@ int send_reply(server_info_t *server, unsigned char *buffer) {
     }
     ssize_t send = sendto(server->socket_fd, buffer, sizeof(eth_head_t) + sizeof(arp_packet_t), 0, (struct sockaddr *)&addr, sizeof(addr));
     if (send <= 0) {
-        close(server->socket_fd);
         fprintf(stderr, "ft_malcolm: sendto() failed\n");
         return 1;
+    }
+    return 0;
+}
+
+int aggressive(server_info_t *server, unsigned char *buffer, size_t len) {
+    struct timeval t1, t2;
+    ft_bzero(&t1, sizeof(struct timeval));
+    ft_bzero(&t2, sizeof(struct timeval));
+    while (1) {
+        ssize_t rec = recvfrom(server->socket_fd, buffer, len, 0, NULL, NULL);
+        if (g_shutdown == 1) {
+            close(server->socket_fd);
+            return 0;
+        }
+        if (rec == -1 && errno != EAGAIN) {
+            fprintf(stderr, "ft_malcolm: recvfrom() failed\n");
+            return 1;
+        }
+        if (rec > 0) {
+            if (ntohs(server->arp->oper) == 1) {
+                if (!ft_memcmp(&server->arp->spa, &server->cli_args->target_IP.s_addr,\
+                     sizeof(server->cli_args->target_IP.s_addr)) &&
+                    !ft_memcmp(&server->arp->tpa, &server->cli_args->source_IP.s_addr,\
+                     sizeof(server->cli_args->source_IP.s_addr))) {
+                    print_request(server->eth_head, server->arp, server->cli_args);
+                }
+            }
+            else
+                continue;
+        }
+        gettimeofday(&t1, NULL);
+        if (t1.tv_sec - t2.tv_sec >= 1) {
+            send_reply(server, buffer);
+            gettimeofday(&t2, NULL);
+        }
     }
     return 0;
 }
@@ -86,34 +120,35 @@ int start(server_info_t *server) {
     if (set_timeout(server->cli_args, server->socket_fd))
         return -1;
 
-    while (1) {
-        ssize_t rec = recvfrom(server->socket_fd, buffer, sizeof(buffer), 0, NULL, NULL);
-        if (g_shutdown == 1) {
-            close(server->socket_fd);
-            return 1;
-        }
-        if (rec > 0) {
-            if (ntohs(arp->oper) == 1) {
-                if (!ft_memcmp(&arp->spa, &server->cli_args->target_IP.s_addr,\
-                     sizeof(server->cli_args->target_IP.s_addr)) &&
-                    !ft_memcmp(&arp->tpa, &server->cli_args->source_IP.s_addr,\
-                     sizeof(server->cli_args->source_IP.s_addr))) {
-                    print_request(eth_head, arp, server->cli_args);
-                    if (!server->cli_args->flags->force)
-                        break;
-                }
-            }
-            else
-                continue;
-        }
-        else if (rec == -1 && errno == EAGAIN) {
-            if (send_reply(server, buffer))
-                return -1;
-        }
-        else {
-            fprintf(stdout, "ft_malcolm: recvfrom() failed\n");
-            close(server->socket_fd);
+    if (server->cli_args->flags->force) {
+        if (aggressive(server, buffer, sizeof(buffer    )))
             return -1;
+    }
+    else {
+        while (1) {
+            ssize_t rec = recvfrom(server->socket_fd, buffer, sizeof(buffer), 0, NULL, NULL);
+            if (g_shutdown == 1) {
+                close(server->socket_fd);
+                return 0;
+            }
+            if (rec > 0) {
+                if (ntohs(arp->oper) == 1) {
+                    if (!ft_memcmp(&arp->spa, &server->cli_args->target_IP.s_addr,\
+                         sizeof(server->cli_args->target_IP.s_addr)) &&
+                        !ft_memcmp(&arp->tpa, &server->cli_args->source_IP.s_addr,\
+                         sizeof(server->cli_args->source_IP.s_addr))) {
+                        print_request(eth_head, arp, server->cli_args);
+                        if (!server->cli_args->flags->force)
+                            break;
+                    }
+                }
+                else
+                    continue;
+            }
+            else if (rec == -1) {
+                fprintf(stderr, "ft_malcolm: recvfrom() failed\n");
+                return -1;
+            }
         }
     }
 
