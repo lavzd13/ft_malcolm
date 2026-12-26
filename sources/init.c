@@ -27,11 +27,11 @@ int init_MAC(char *cli, unsigned char *MAC) {
     return 1;
 }
 
-int initialize(char **argv, cli_arg_t *args) {
-    int ip1_format = check_format(argv[1], ft_strlen(argv[1]));
-    int ip2_format = check_format(argv[3], ft_strlen(argv[3]));
-    char *ip1 = convertIP(argv[1], ip1_format);
-    char *ip2 = convertIP(argv[3], ip2_format);
+int initialize(cli_arg_t *args) {
+    int ip1_format = check_format(args->raw_input->source_IP, ft_strlen(args->raw_input->source_IP));
+    int ip2_format = check_format(args->raw_input->target_IP, ft_strlen(args->raw_input->target_IP));
+    char *ip1 = convertIP(args->raw_input->source_IP, ip1_format);
+    char *ip2 = convertIP(args->raw_input->target_IP, ip2_format);
     if (!ip1 || !ip2)
         return -1;
     if (init_IP(ip1, &args->source_IP) != 1 ||
@@ -39,13 +39,13 @@ int initialize(char **argv, cli_arg_t *args) {
         freeIP(ip1, ip1_format);
         freeIP(ip2, ip2_format);
         return -1;
-        }
-    if (init_MAC(argv[2], args->source_MAC) != 1 ||
-        init_MAC(argv[4], args->target_MAC) != 1) {
+    }
+    if (init_MAC(args->raw_input->source_MAC, args->source_MAC) != 1 ||
+        init_MAC(args->raw_input->target_MAC, args->target_MAC) != 1) {
         freeIP(ip1, ip1_format);
         freeIP(ip2, ip2_format);
         return -1;
-        }
+    }
     freeIP(ip1, ip1_format);
     freeIP(ip2, ip2_format);
     return 1;

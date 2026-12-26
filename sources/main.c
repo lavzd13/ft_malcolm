@@ -7,9 +7,12 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Usage: ./ft_malcolm [flags] <source_ip> <source_mac> <target_ip> <target_mac> [flags]\n");
         return 1;
     }
+    raw_input_t raw_input;
     cli_flags_t cli_flags;
     ft_bzero(&cli_flags, sizeof(cli_flags_t));
-    if (check_args(argv, argc, &cli_flags))
+    ft_bzero(&raw_input, sizeof(raw_input_t));
+    raw_input.flags = &cli_flags;
+    if (check_args(argv, argc, &raw_input))
         return -1;
 
     if (cli_flags.help == 1) {
@@ -29,14 +32,22 @@ int main(int argc, char **argv) {
 
     cli_arg_t cli_args;
     ft_bzero(&cli_args, sizeof(cli_arg_t));
-    if (initialize(argv, &cli_args) == -1)
+    cli_args.flags = &cli_flags;
+    cli_args.raw_input = &raw_input;
+    if (initialize(&cli_args) == -1)
         return -1;
 
     int socket_fd = create_socket(&interface);
     if (socket_fd <= 0)
         return -1;
 
-    int status = start(&interface, &cli_args, socket_fd);
+    server_info_t   server;
+    ft_bzero(&server, sizeof(server_info_t));
+    server.interface = &interface;
+    server.cli_args = &cli_args;
+    server.socket_fd = socket_fd;
+
+    int status = start(&server);
     if (status < 0) {
         close(socket_fd);
         return -1;

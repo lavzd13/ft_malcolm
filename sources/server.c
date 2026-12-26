@@ -26,74 +26,100 @@ int create_socket(interface_info_t *interface) {
     return raw_socket;
 }
 
-int start(interface_info_t *interface,cli_arg_t *cli_args, int socket_fd) {
-    unsigned char buffer[100];
-    eth_head_t *eth_head = (eth_head_t *)buffer;
-    arp_packet_t *arp = (arp_packet_t *)(buffer + sizeof(eth_head_t));
-
-    while (1) {
-        ssize_t rec = recvfrom(socket_fd, buffer, sizeof(buffer), 0, NULL, NULL);
-        if (g_shutdown == 1) {
-            close(socket_fd);
+int set_timeout(cli_arg_t *cli_args, int socket_fd) {
+    if (cli_args->flags->force) {
+        struct timeval time;
+        ft_bzero(&time, sizeof(time));
+        time.tv_sec = 1;
+        if (setsockopt(socket_fd, SOL_SOCKET, SO_RCVTIMEO, &time, sizeof(time)) != 0) {
+            fprintf(stderr, "ft_malcolm: setsockopt() failed\n");
             return 1;
         }
-        if (rec <= 0) {
-            if (rec == -1) {
-                fprintf(stderr, "ft_malcolm: recvfrom() failed\n");
-                close(socket_fd);
-                return -1;
-            }
-            else
-                continue;
-        }
-        if (ntohs(arp->oper) == 1) {
-             if (!ft_memcmp(&arp->spa, &cli_args->target_IP.s_addr, sizeof(cli_args->target_IP.s_addr)) &&
-                 !ft_memcmp(&arp->tpa, &cli_args->source_IP.s_addr, sizeof(cli_args->source_IP.s_addr))) {
-                printf("An ARP request has been broadcast.\n");
-                printf("mac address of request: ");
-                for (int i = 0; i < 6; i++) {
-                    printf("%02x", arp->sha[i]);
-                    if (i < 5)
-                        printf(":");
-                }
-                char spa[INET_ADDRSTRLEN + 1];
-                if (inet_ntop(AF_INET, arp->spa, spa, INET_ADDRSTRLEN))
-                    printf("\nIP address of request: %s\n", spa);
-                else {
-                    fprintf(stderr, "ft_malcolm: inet_ntop() failed\n");
-                    close(socket_fd);
-                    return -1;
-                }
-                break;
-            }
-        }
-        else
-            continue;
     }
+    return 0;
+}
 
+int send_reply(server_info_t *server, unsigned char *buffer) {
     struct sockaddr_ll addr;
     ft_bzero(&addr, sizeof(addr));
     addr.sll_halen = 6;
     addr.sll_family = AF_PACKET;
-    addr.sll_ifindex = interface->index;
-    ft_memcpy(addr.sll_addr, cli_args->target_MAC, sizeof(cli_args->target_MAC));
+    addr.sll_ifindex = server->interface->index;
+    ft_memcpy(addr.sll_addr, server->cli_args->target_MAC, sizeof(server->cli_args->target_MAC));
 
-    arp->oper = htons(2);
-    ft_memcpy(arp->sha, cli_args->source_MAC, sizeof(cli_args->source_MAC));
-    ft_memcpy(arp->tha, cli_args->target_MAC, sizeof(cli_args->target_MAC));
-    ft_memcpy(arp->spa, &cli_args->source_IP.s_addr, sizeof(cli_args->source_IP.s_addr));
-    ft_memcpy(arp->tpa, &cli_args->target_IP.s_addr, sizeof(cli_args->target_IP.s_addr));
-    ft_memcpy(eth_head->destination_MAC, cli_args->target_MAC, sizeof(cli_args->target_MAC));
-    ft_memcpy(eth_head->source_MAC, interface->MAC, sizeof(interface->MAC));
-    eth_head->type = htons(ETH_P_ARP);
+    server->arp->oper = htons(2);
+    server->arp->htype = htons(1);
+    server->arp->ptype = htons(0x800);
+    server->arp->halen = 6;
+    server->arp->plen  = 4;
+    ft_memcpy(server->arp->sha, server->cli_args->source_MAC, sizeof(server->cli_args->source_MAC));
+    ft_memcpy(server->arp->tha, server->cli_args->target_MAC, sizeof(server->cli_args->target_MAC));
+    ft_memcpy(server->arp->spa, &server->cli_args->source_IP.s_addr, sizeof(server->cli_args->source_IP.s_addr));
+    ft_memcpy(server->arp->tpa, &server->cli_args->target_IP.s_addr, sizeof(server->cli_args->target_IP.s_addr));
 
-    ssize_t send = sendto(socket_fd, buffer, sizeof(eth_head_t) + sizeof(arp_packet_t), 0, (struct sockaddr *)&addr, sizeof(addr));
+    ft_memcpy(server->eth_head->destination_MAC, server->cli_args->target_MAC, sizeof(server->cli_args->target_MAC));
+    ft_memcpy(server->eth_head->source_MAC, server->interface->MAC, sizeof(server->interface->MAC));
+    server->eth_head->type = htons(ETH_P_ARP);
+
+
+    if (server->cli_args->flags->force == 0)
+        printf("Sending an ARP reply...\n");
+    if (server->cli_args->flags->verbose) {
+        print_packet_verbose(server->eth_head, server->arp);
+    }
+    ssize_t send = sendto(server->socket_fd, buffer, sizeof(eth_head_t) + sizeof(arp_packet_t), 0, (struct sockaddr *)&addr, sizeof(addr));
     if (send <= 0) {
-        close(socket_fd);
+        close(server->socket_fd);
         fprintf(stderr, "ft_malcolm: sendto() failed\n");
+        return 1;
+    }
+    return 0;
+}
+
+int start(server_info_t *server) {
+    unsigned char buffer[100];
+    eth_head_t *eth_head = (eth_head_t *)buffer;
+    arp_packet_t *arp = (arp_packet_t *)(buffer + sizeof(eth_head_t));
+    server->arp = arp;
+    server->eth_head = eth_head;
+
+    if (set_timeout(server->cli_args, server->socket_fd))
         return -1;
+
+    while (1) {
+        ssize_t rec = recvfrom(server->socket_fd, buffer, sizeof(buffer), 0, NULL, NULL);
+        if (g_shutdown == 1) {
+            close(server->socket_fd);
+            return 1;
+        }
+        if (rec > 0) {
+            if (ntohs(arp->oper) == 1) {
+                if (!ft_memcmp(&arp->spa, &server->cli_args->target_IP.s_addr,\
+                     sizeof(server->cli_args->target_IP.s_addr)) &&
+                    !ft_memcmp(&arp->tpa, &server->cli_args->source_IP.s_addr,\
+                     sizeof(server->cli_args->source_IP.s_addr))) {
+                    print_request(eth_head, arp, server->cli_args);
+                    if (!server->cli_args->flags->force)
+                        break;
+                }
+            }
+            else
+                continue;
+        }
+        else if (rec == -1 && errno == EAGAIN) {
+            if (send_reply(server, buffer))
+                return -1;
+        }
+        else {
+            fprintf(stdout, "ft_malcolm: recvfrom() failed\n");
+            close(server->socket_fd);
+            return -1;
+        }
     }
 
-    close(socket_fd);
+    if (send_reply(server, buffer))
+        return -1;
+
+    close(server->socket_fd);
     return 0;
 }

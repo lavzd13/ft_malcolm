@@ -1,6 +1,7 @@
 #ifndef MAIN_H
 #define MAIN_H
 
+#include <errno.h>
 #include <stdio.h>
 #include <netdb.h>
 #include <stdio.h>
@@ -53,26 +54,47 @@ typedef struct cli_flags {
     int force;
 } cli_flags_t;
 
+typedef struct raw_input {
+    char        *source_IP;
+    char        *source_MAC;
+    char        *target_IP;
+    char        *target_MAC;
+    cli_flags_t *flags;
+} raw_input_t;
+
 typedef struct cli_arg {
     struct in_addr source_IP;
     struct in_addr target_IP;
     unsigned char  source_MAC[6];
     unsigned char  target_MAC[6];
     cli_flags_t    *flags;
+    raw_input_t    *raw_input;
 } cli_arg_t;
 
+typedef struct server_info {
+    cli_arg_t        *cli_args;
+    arp_packet_t     *arp;
+    eth_head_t       *eth_head;
+    interface_info_t *interface;
+    int               socket_fd;
+} server_info_t;
 
-int               parse_IP(char *IP);
-int               parse_MAC(char *MAC);
-int               create_socket(interface_info_t *interface);
-interface_info_t *find_interface(interface_info_t *interface);
-int               initialize(char **argv, cli_arg_t *args);
-int               start(interface_info_t *interface, cli_arg_t *cli_args, int socket_fd);
-void              signalHandler(int sig);
-char             *convertIP(char *input_address, int IP_format);
-int               check_format(char *input_address, size_t len);
-void              freeIP(char *IP, int format);
-int               check_args(char **argv, int argc, cli_flags_t *cli_flags);
-void              print_help(void);
+
+int                 parse_IP(char *IP);
+int                 parse_MAC(char *MAC);
+int                 create_socket(interface_info_t *interface);
+interface_info_t   *find_interface(interface_info_t *interface);
+int                 initialize(cli_arg_t *args);
+int                 start(server_info_t *server);
+void                signalHandler(int sig);
+char               *convertIP(char *input_address, int IP_format);
+int                 check_format(char *input_address, size_t len);
+void                freeIP(char *IP, int format);
+int                 check_args(char **argv, int argc, raw_input_t *raw_input);
+void                print_help(void);
+void                print_mac(const char *label, unsigned char *mac);
+void                print_packet_verbose(eth_head_t *eth, arp_packet_t *arp);
+void                print_ip(const char *label, unsigned char *ip);
+void                print_request(eth_head_t *eth_head, arp_packet_t *arp, cli_arg_t *cli_args);
 
 #endif

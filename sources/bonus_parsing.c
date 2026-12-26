@@ -157,25 +157,34 @@ int check_if_MAC(char *arg) {
     return 2;
 }
 
-int check_input(char *arg, cli_flags_t *cli_flags) {
+int check_input(char *arg, raw_input_t *raw_input, int order) {
     if (arg[0] == '-')
-        return check_flag(arg, cli_flags);
+        return check_flag(arg, raw_input->flags);
     int ret = check_if_IP(arg);
     if (ret == 0) {
         ret = check_if_MAC(arg);
         if (ret == 0)
             fprintf(stderr, "ft_malcolm: invalid argument (%s) provided\n", arg);
+        if (order == 1)
+            raw_input->source_MAC = arg;
+        else if (order == 3)
+            raw_input->target_MAC = arg;
         return ret;
     }
-    else
+    else {
+        if (order == 0)
+            raw_input->source_IP = arg;
+        else if (order == 2)
+            raw_input->target_IP = arg;
         return ret;
+    }
     return 0;
 }
 
-int check_args(char **argv, int argc, cli_flags_t *cli_flags) {
+int check_args(char **argv, int argc, raw_input_t *raw_input) {
     if (argc == 2 && ((ft_strncmp(argv[1], "--help", sizeof(argv[1])) == 0) ||\
                      (ft_strncmp(argv[1], "-h", sizeof(argv[1])) == 0))) {
-                        cli_flags->help = 1;
+                        raw_input->flags->help = 1;
                         return 0;
     }
     if (argc < 5 || argc > 7) {
@@ -185,7 +194,7 @@ int check_args(char **argv, int argc, cli_flags_t *cli_flags) {
     int order = 0;
     int value = 0;
     for (int i = 1; i < argc; i++) {
-        value = check_input(argv[i], cli_flags);
+        value = check_input(argv[i], raw_input, order);
         if (value == 0)
             return 1;
         else if (value == 15 && (order == 0 || order == 4))
