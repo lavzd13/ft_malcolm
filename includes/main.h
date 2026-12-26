@@ -47,11 +47,18 @@ typedef struct arp_packet {
 } __attribute__((__packed__))
 arp_packet_t;
 
+typedef struct cli_flags {
+    int help;
+    int verbose;
+    int force;
+} cli_flags_t;
+
 typedef struct cli_arg {
     struct in_addr source_IP;
     struct in_addr target_IP;
     unsigned char  source_MAC[6];
     unsigned char  target_MAC[6];
+    cli_flags_t    *flags;
 } cli_arg_t;
 
 
@@ -65,6 +72,7 @@ void              signalHandler(int sig);
 char             *convertIP(char *input_address, int IP_format);
 int               check_format(char *input_address, size_t len);
 void              freeIP(char *IP, int format);
-int               check_args(char **argv, int argc);
+int               check_args(char **argv, int argc, cli_flags_t *cli_flags);
+void              print_help(void);
 
 #endif

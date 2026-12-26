@@ -57,34 +57,6 @@ char *resolve_hostname(char *hostname) {
     return NULL;
 }
 
-int check_format(char *input_address, size_t len) {
-    int num = 0;
-    int alpha = 0;
-    int dot = 0;
-    if (!ft_isalnum(input_address[0]))
-        return -1;
-    for (size_t i = 0; i < len; i++) {
-        if (ft_isdigit(input_address[i]))
-            num = 1;
-        else if (input_address[i] == '.')
-            dot = 1;
-        else if (ft_isalpha(input_address[i]))
-            alpha = 1;
-        else if (input_address[i] == '-')
-            continue;
-        else
-            return -1;
-    }
-    if ((num && alpha && dot) || (!num && alpha && dot))
-        return 2;
-    else if (num && dot && !alpha)
-        return 0;
-    else if (num && !dot && !alpha)
-        return 1;
-    else
-        return -1;
-}
-
 char *convertIP(char *input_address, int IP_format) {
     char *IP;
     if (IP_format < 0) {
@@ -114,38 +86,115 @@ char *convertIP(char *input_address, int IP_format) {
     return IP;
 }
 
-int check_flag(char *arg) {
-    printf("FOUND FLAG: %s\n", arg);
-    if (!ft_strncmp(arg, "--help", sizeof(arg)))
-        return 15; // 15 means we found flag
-    else if (!ft_strncmp(arg, "-h", sizeof(arg)))
-        return 15;
-    else if (!ft_strncmp(arg, "--force", sizeof(arg)))
-        return 15;
-    else if (!ft_strncmp(arg, "-f", sizeof(arg)))
-        return 15;
-    else
+int check_format(char *input_address, size_t len) {
+    int num = 0;
+    int alpha = 0;
+    int dot = 0;
+    if (!ft_isalnum(input_address[0]))
+        return -1;
+    for (size_t i = 0; i < len; i++) {
+        if (ft_isdigit(input_address[i]))
+            num = 1;
+        else if (input_address[i] == '.')
+            dot = 1;
+        else if (ft_isalpha(input_address[i]))
+            alpha = 1;
+        else if (input_address[i] == '-')
+            continue;
+        else
+            return -1;
+    }
+    if ((num && alpha && dot) || (!num && alpha && dot))
+        return 2;
+    else if (num && dot && !alpha)
         return 0;
+    else if (num && !dot && !alpha)
+        return 1;
+    else
+        return -1;
 }
 
-int check_input(char *arg, int index, int argc) {
-    if (arg[0] == '-' && (index == 1 || index == (argc - 1)))
-        return check_flag(arg);
+int check_flag(char *arg, cli_flags_t *cli_flags) {
+    if (ft_strncmp(arg, "--help", sizeof("--help")) == 0 ||\
+        ft_strncmp(arg, "-h", sizeof("-h")) == 0) {
+        cli_flags->help = 1;
+        return 15;
+    }
+    else if (ft_strncmp(arg, "--force", sizeof("--force")) == 0 ||\
+             ft_strncmp(arg, "-f", sizeof("-f")) == 0) {
+        cli_flags->force = 1;
+        return 15;
+    }
+    else if (ft_strncmp(arg, "--verbose", sizeof("--verbose")) == 0 ||\
+             ft_strncmp(arg, "-v", sizeof("-v")) == 0) {
+        cli_flags->verbose = 1;
+        return 15;
+    }
+    else if (ft_strncmp(arg, "-vf", sizeof("-vf")) == 0 ||\
+             ft_strncmp(arg, "-fv", sizeof("-fv")) == 0) {
+        cli_flags->verbose = 1;
+        cli_flags->force = 1;
+        return 15;
+    }
+    else {
+        fprintf(stderr, "ft_malcolm: invalid flag provided (%s), please use --help(-h) or --force(-f)\n", arg);
+        return 0;
+    }
     return 0;
 }
 
-int check_args(char **argv, int argc) {
-    // int order = 0;
-    // int flag = 0;
+int check_if_IP(char *arg) {
+    for (size_t i = 0; i < ft_strlen(arg); i++)
+        if (!ft_isalnum(arg[i]) && arg[i] != '.')
+            return 0;
+    return 1;
+}
+
+int check_if_MAC(char *arg) {
+    for (size_t i = 0; i < ft_strlen(arg); i++)
+        if (!ft_isalnum(arg[i]) && arg[i] != ':')
+            return 0;
+    return 2;
+}
+
+int check_input(char *arg, cli_flags_t *cli_flags) {
+    if (arg[0] == '-')
+        return check_flag(arg, cli_flags);
+    int ret = check_if_IP(arg);
+    if (ret == 0) {
+        ret = check_if_MAC(arg);
+        if (ret == 0)
+            fprintf(stderr, "ft_malcolm: invalid argument (%s) provided\n", arg);
+        return ret;
+    }
+    else
+        return ret;
+    return 0;
+}
+
+int check_args(char **argv, int argc, cli_flags_t *cli_flags) {
+    if (argc == 2 && ((ft_strncmp(argv[1], "--help", sizeof(argv[1])) == 0) ||\
+                     (ft_strncmp(argv[1], "-h", sizeof(argv[1])) == 0))) {
+                        cli_flags->help = 1;
+                        return 0;
+    }
+    if (argc < 5 || argc > 7) {
+        fprintf(stderr, "Usage: ./ft_malcolm [flags] <source_ip> <source_mac> <target_ip> <target_mac> [flags]\n");
+        return 1;
+    }
+    int order = 0;
+    int value = 0;
     for (int i = 1; i < argc; i++) {
-        check_input(argv[i], i, argc);
-        if (i % 2 != 0) {
-            if (!parse_IP(argv[i]))
-                return 1;
-        }
+        value = check_input(argv[i], cli_flags);
+        if (value == 0)
+            return 1;
+        else if (value == 15 && (order == 0 || order == 4))
+            continue;
+        else if (value == 1 || value == 2)
+            order += 1;
         else {
-            if (!parse_MAC(argv[i]))
-                return 1;
+            fprintf(stderr, "ft_malcolm: invalid usage (%s)\nTry './ft_malcolm --help' for more information\n", argv[i]);
+            return 1;
         }
     }
     return 0;

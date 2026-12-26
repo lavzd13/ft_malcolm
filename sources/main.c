@@ -3,12 +3,19 @@
 volatile sig_atomic_t g_shutdown = 0;
 
 int main(int argc, char **argv) {
-    if (argc < 5 || argc > 7) {
-        printf("Proper usage: ./ft_malcolm <flags> <source_IP> <source_MAC> <target_IP> <target_MAC> <flags>\n");
+    if (argc != 2 && (argc < 5 || argc > 7)) {
+        fprintf(stderr, "Usage: ./ft_malcolm [flags] <source_ip> <source_mac> <target_ip> <target_mac> [flags]\n");
         return 1;
     }
-    if (check_args(argv, argc))
+    cli_flags_t cli_flags;
+    ft_bzero(&cli_flags, sizeof(cli_flags_t));
+    if (check_args(argv, argc, &cli_flags))
         return -1;
+
+    if (cli_flags.help == 1) {
+        print_help();
+        return 0;
+    }
 
     struct sigaction sig;
     ft_bzero(&sig, sizeof(sig));

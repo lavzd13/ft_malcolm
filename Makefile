@@ -5,7 +5,7 @@ LIBFT = libft
 INCLUDES = includes
 
 SOURCES_DIR = sources
-SOURCES = main.c parsing.c interface.c server.c init.c signal.c bonus_parsing.c
+SOURCES = main.c parsing.c interface.c server.c init.c signal.c bonus_parsing.c printing.c
 
 OBJECTSDIR = ./.objects
 OBJECTS = $(addprefix $(OBJECTSDIR)/, $(SOURCES:.c=.o))
