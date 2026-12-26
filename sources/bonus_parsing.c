@@ -57,6 +57,15 @@ char *resolve_hostname(char *hostname) {
     return NULL;
 }
 
+long long check_limits(char *input_address) {
+    if (ft_strlen(input_address) > 10)
+        return -1;
+    long long decimal = ft_atoll(input_address);
+    if (decimal > UINT_MAX)
+        return -1;
+    return decimal;
+}
+
 char *convertIP(char *input_address, int IP_format) {
     char *IP;
     if (IP_format < 0) {
@@ -66,7 +75,11 @@ char *convertIP(char *input_address, int IP_format) {
     else if (IP_format == 0)
         IP = input_address;
     else if (IP_format == 1) {
-        unsigned int decimal = ft_atoi_base(input_address, "0123456789");
+        long long decimal = check_limits(input_address);
+        if (decimal < 0) {
+            fprintf(stderr, "ft_malcolm: decimal notation of IP must be unsigned int\n");
+            return NULL;
+        }
         IP = decToIP(decimal);
         if (!IP) {
             fprintf(stderr, "ft_malcolm: decToIp() failed\n");
@@ -86,6 +99,7 @@ int check_format(char *input_address, size_t len) {
     int num = 0;
     int alpha = 0;
     int dot = 0;
+    int dash = 0;
     if (!ft_isalnum(input_address[0]))
         return -1;
     for (size_t i = 0; i < len; i++) {
@@ -96,12 +110,17 @@ int check_format(char *input_address, size_t len) {
         else if (ft_isalpha(input_address[i]))
             alpha = 1;
         else if (input_address[i] == '-')
-            continue;
+            dash = 1;
         else
             return -1;
     }
-    if ((num && alpha && dot) || (!num && alpha && dot))
+    if ((num && alpha && dot && dash) || // l0mk-e.com
+       (!num && alpha && dot && dash) || // lomk-e.com
+        (num && alpha && dot && !dash) || // l0mke.com
+        (!num && alpha && !dot && !dash)) { //localhost
+
         return 2;
+    }
     else if (num && dot && !alpha)
         return 0;
     else if (num && !dot && !alpha)
@@ -141,7 +160,7 @@ int check_flag(char *arg, cli_flags_t *cli_flags) {
 
 int check_if_IP(char *arg) {
     for (size_t i = 0; i < ft_strlen(arg); i++)
-        if (!ft_isalnum(arg[i]) && arg[i] != '.')
+        if (!ft_isalnum(arg[i]) && arg[i] != '.' && arg[i] != '-')
             return 0;
     return parse_IP(arg);
 }

@@ -61,6 +61,7 @@ int		        ft_len(char *arr);
 void	        ft_strcat (char *str, char c);
 unsigned int    ft_atoi_base(char *str, char *base);
 void            ft_tolowerstr(char *str);
+long long	    ft_atoll(const char *nptr);
 
 t_list	        *ft_lstnew(void *content);
 void	        ft_lstadd_front(t_list **lst, t_list *newl);

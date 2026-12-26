@@ -103,7 +103,8 @@ int aggressive(server_info_t *server, unsigned char *buffer, size_t len) {
         }
         gettimeofday(&t1, NULL);
         if (t1.tv_sec - t2.tv_sec >= 1) {
-            send_reply(server, buffer);
+            if (send_reply(server, buffer))
+                return 1;
             gettimeofday(&t2, NULL);
         }
     }
@@ -121,7 +122,9 @@ int start(server_info_t *server) {
         return -1;
 
     if (server->cli_args->flags->force) {
-        if (aggressive(server, buffer, sizeof(buffer    )))
+        if (aggressive(server, buffer, sizeof(buffer)) == 0)
+            return 0;
+        else
             return -1;
     }
     else {
@@ -150,10 +153,10 @@ int start(server_info_t *server) {
                 return -1;
             }
         }
+        if (send_reply(server, buffer))
+            return -1;
     }
 
-    if (send_reply(server, buffer))
-        return -1;
 
     close(server->socket_fd);
     return 0;

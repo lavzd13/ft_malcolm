@@ -8,6 +8,7 @@
 #include <string.h>
 #include <string.h>
 #include <unistd.h>
+#include <limits.h>
 #include <signal.h>
 #include <net/if.h>
 #include <ifaddrs.h>
