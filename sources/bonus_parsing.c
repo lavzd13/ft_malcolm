@@ -27,7 +27,7 @@ char *resolve_hostname(char *hostname) {
     addrinfo.ai_socktype = SOCK_STREAM;
     int h = getaddrinfo(hostname, NULL, &addrinfo, &res);
     if (h != 0) {
-        fprintf(stderr, "ft_malcolm: getaddrinfo() failed\n");
+        fprintf(stderr, "ft_malcolm: getaddrinfo: %s\n", gai_strerror(h));
         return NULL;
     }
 
@@ -118,7 +118,6 @@ int check_format(char *input_address, size_t len) {
        (!num && alpha && dot && dash) || // lomk-e.com
         (num && alpha && dot && !dash) || // l0mke.com
         (!num && alpha && !dot && !dash)) { //localhost
-
         return 2;
     }
     else if (num && dot && !alpha)
@@ -162,14 +161,14 @@ int check_if_IP(char *arg) {
     for (size_t i = 0; i < ft_strlen(arg); i++)
         if (!ft_isalnum(arg[i]) && arg[i] != '.' && arg[i] != '-')
             return 0;
-    return parse_IP(arg);
+    return 1;
 }
 
 int check_if_MAC(char *arg) {
     for (size_t i = 0; i < ft_strlen(arg); i++)
         if (!ft_isalnum(arg[i]) && arg[i] != ':')
             return 0;
-    return parse_MAC(arg);
+    return 2;
 }
 
 int check_input(char *arg, raw_input_t *raw_input, int order) {
@@ -216,8 +215,14 @@ int check_args(char **argv, int argc, raw_input_t *raw_input) {
             return 1;
         else if (value == 15 && (order == 0 || order == 4))
             continue;
-        else if (value == 1 || value == 2)
-            order += 1;
+        else if (value == 1 || value == 2) {
+            if (value == 1 && parse_IP(argv[i]))
+                order += 1;
+            else if (value == 2 && parse_MAC(argv[i]))
+                order += 1;
+            else
+                return 1;
+        }
         else {
             fprintf(stderr, "ft_malcolm: invalid usage (%s)\nTry './ft_malcolm --help' for more information\n", argv[i]);
             return 1;

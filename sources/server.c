@@ -98,8 +98,6 @@ int aggressive(server_info_t *server, unsigned char *buffer, size_t len) {
                     print_request(server->eth_head, server->arp, server->cli_args);
                 }
             }
-            else
-                continue;
         }
         gettimeofday(&t1, NULL);
         if (t1.tv_sec - t2.tv_sec >= 1) {
