@@ -57,8 +57,10 @@ typedef struct cli_flags {
 
 typedef struct raw_input {
     char        *source_IP;
+    int          source_IP_format;
     char        *source_MAC;
     char        *target_IP;
+    int          target_IP_format;
     char        *target_MAC;
     cli_flags_t *flags;
 } raw_input_t;
@@ -81,7 +83,7 @@ typedef struct server_info {
 } server_info_t;
 
 
-int                 parse_IP(char *IP);
+int                 parse_IP(char *IP, int IP_format);
 int                 parse_MAC(char *MAC);
 int                 create_socket(interface_info_t *interface);
 interface_info_t   *find_interface(interface_info_t *interface);

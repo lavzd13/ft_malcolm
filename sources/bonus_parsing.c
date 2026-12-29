@@ -117,12 +117,13 @@ int check_format(char *input_address, size_t len) {
     if ((num && alpha && dot && dash) || // l0mk-e.com
        (!num && alpha && dot && dash) || // lomk-e.com
         (num && alpha && dot && !dash) || // l0mke.com
-        (!num && alpha && !dot && !dash)) { //localhost
+        (!num && alpha && !dot && !dash) || // localhost
+        (!num && alpha && dot && !dash)) { // lomke.com
         return 2;
     }
-    else if (num && dot && !alpha)
+    else if (num && dot && !alpha && !dash)
         return 0;
-    else if (num && !dot && !alpha)
+    else if (num && !dot && !alpha && !dash)
         return 1;
     else
         return -1;
@@ -151,47 +152,60 @@ int check_flag(char *arg, cli_flags_t *cli_flags) {
         return 15;
     }
     else {
-        fprintf(stderr, "ft_malcolm: invalid flag provided (%s), please use --help(-h) or --force(-f)\n", arg);
+        fprintf(stderr, "ft_malcolm: invalid flag provided (%s), please use --help (-h)\n", arg);
         return 0;
     }
     return 0;
 }
 
-int check_if_IP(char *arg) {
-    for (size_t i = 0; i < ft_strlen(arg); i++)
-        if (!ft_isalnum(arg[i]) && arg[i] != '.' && arg[i] != '-')
+int take_input(char *arg, raw_input_t *raw_input, int order, int IP_format) {
+    char *convertedIP;
+    if (order == 0) {
+        convertedIP = convertIP(arg, IP_format);
+        if (convertedIP) {
+            raw_input->source_IP = convertedIP;
+            raw_input->source_IP_format = IP_format;
+        }
+        else
             return 0;
+    }
+    else if (order == 1)
+        raw_input->source_MAC = arg;
+    else if (order == 2) {
+        convertedIP = convertIP(arg, IP_format);
+        if (convertedIP) {
+            raw_input->target_IP = arg;
+            raw_input->target_IP_format = IP_format;
+        }
+        else
+            return 0;
+    }
+    else if (order == 3)
+        raw_input->target_MAC = arg;
     return 1;
 }
 
-int check_if_MAC(char *arg) {
-    for (size_t i = 0; i < ft_strlen(arg); i++)
-        if (!ft_isalnum(arg[i]) && arg[i] != ':')
-            return 0;
-    return 2;
-}
 
+// TODO: need to check if RET will somewhere have different value than 0, if not can remove last check in main function.
 int check_input(char *arg, raw_input_t *raw_input, int order) {
     if (arg[0] == '-')
         return check_flag(arg, raw_input->flags);
-    int ret = check_if_IP(arg);
-    if (ret == 0) {
-        ret = check_if_MAC(arg);
-        if (ret == 0) {
-            fprintf(stderr, "ft_malcolm: invalid argument (%s) provided\n", arg);
-            return ret;
+    int ret = 0;
+    if (order == 0 || order == 2) {
+        int ip_format = check_format(arg, ft_strlen(arg));
+        if (ip_format < 0) {
+            fprintf(stderr, "ft_malcolm: invalid fromat of IP address (%s)\n", arg);
+            return 0;
         }
-        if (order == 1)
-            raw_input->source_MAC = arg;
-        else if (order == 3)
-            raw_input->target_MAC = arg;
+        ret = parse_IP(arg, ip_format);
+        if (ret)
+            return take_input(arg, raw_input, order, ip_format);
         return ret;
     }
-    else {
-        if (order == 0)
-            raw_input->source_IP = arg;
-        else if (order == 2)
-            raw_input->target_IP = arg;
+    if (order == 1 || order == 3) {
+        ret = parse_MAC(arg);
+        if (ret)
+            return take_input(arg, raw_input, order, 0);
         return ret;
     }
     return 0;
@@ -211,22 +225,15 @@ int check_args(char **argv, int argc, raw_input_t *raw_input) {
     int value = 0;
     for (int i = 1; i < argc; i++) {
         value = check_input(argv[i], raw_input, order);
-        if (value == 0)
+        // TODO: check for double prints from check_input function.
+        if (value == 0) {
+            fprintf(stderr, "Try './ft_malcolm --help' for more information\n");
             return 1;
+        }
         else if (value == 15 && (order == 0 || order == 4))
             continue;
-        else if (value == 1 || value == 2) {
-            if (value == 1 && parse_IP(argv[i]))
-                order += 1;
-            else if (value == 2 && parse_MAC(argv[i]))
-                order += 1;
-            else
-                return 1;
-        }
-        else {
-            fprintf(stderr, "ft_malcolm: invalid usage (%s)\nTry './ft_malcolm --help' for more information\n", argv[i]);
-            return 1;
-        }
+        else if (value == 1 || value == 2)
+            order += 1;
     }
     return 0;
 }

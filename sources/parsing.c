@@ -1,11 +1,10 @@
 #include "../includes/main.h"
 
 
-int parse_IP(char *input_address) {
+int parse_IP(char *input_address, int IP_format) {
     if (input_address == NULL)
         return 0;
     size_t len = ft_strlen(input_address);
-    int IP_format = check_format(input_address, len);
     char *IP = convertIP(input_address, IP_format);
     if (!IP) {
         return 0;
