@@ -83,22 +83,49 @@ typedef struct server_info {
 } server_info_t;
 
 
+/*----------------------------------------------*/
+/*|                 parsing.c                  |*/
+/*----------------------------------------------*/
 int                 parse_IP(char *IP, int IP_format);
 int                 parse_MAC(char *MAC);
-int                 create_socket(interface_info_t *interface);
+
+/*----------------------------------------------*/
+/*|                interface.c                 |*/
+/*----------------------------------------------*/
 interface_info_t   *find_interface(interface_info_t *interface);
-int                 initialize(cli_arg_t *args);
+
+/*----------------------------------------------*/
+/*|                 server.c                   |*/
+/*----------------------------------------------*/
+int                 create_socket(interface_info_t *interface);
 int                 start(server_info_t *server);
+
+/*----------------------------------------------*/
+/*|                  init.c                    |*/
+/*----------------------------------------------*/
+int                 initialize(cli_arg_t *args);
+int                 init_program(char **argv, int argc);
+
+/*----------------------------------------------*/
+/*|                 signal.c                   |*/
+/*----------------------------------------------*/
 void                signalHandler(int sig);
+
+/*----------------------------------------------*/
+/*|              bonus_parsing.c               |*/
+/*----------------------------------------------*/
+int                 check_args(char **argv, int argc, raw_input_t *raw_input);
 char               *convertIP(char *input_address, int IP_format);
 int                 check_format(char *input_address, size_t len);
 void                freeIP(char *IP, int format);
-int                 check_args(char **argv, int argc, raw_input_t *raw_input);
+
+/*----------------------------------------------*/
+/*|                printing.c                  |*/
+/*----------------------------------------------*/
 void                print_help(void);
 void                print_mac(const char *label, unsigned char *mac);
 void                print_packet_verbose(eth_head_t *eth, arp_packet_t *arp);
 void                print_ip(const char *label, unsigned char *ip);
 void                print_request(eth_head_t *eth_head, arp_packet_t *arp, cli_arg_t *cli_args);
-int                 init_program(char **argv, int argc);
 
 #endif

@@ -137,16 +137,28 @@ int check_flag(char *arg, cli_flags_t *cli_flags) {
     }
     else if (ft_strncmp(arg, "--force", sizeof("--force")) == 0 ||\
              ft_strncmp(arg, "-f", sizeof("-f")) == 0) {
+        if (cli_flags->force) {
+            fprintf(stderr, "ft_malcolm: duplicate flag detected\n");
+            return 0;
+        }
         cli_flags->force = 1;
         return 15;
     }
     else if (ft_strncmp(arg, "--verbose", sizeof("--verbose")) == 0 ||\
              ft_strncmp(arg, "-v", sizeof("-v")) == 0) {
+        if (cli_flags->verbose) {
+            fprintf(stderr, "ft_malcolm: duplicate flag detected\n");
+            return 0;
+        }
         cli_flags->verbose = 1;
         return 15;
     }
     else if (ft_strncmp(arg, "-vf", sizeof("-vf")) == 0 ||\
              ft_strncmp(arg, "-fv", sizeof("-fv")) == 0) {
+        if (cli_flags->force || cli_flags->verbose) {
+            fprintf(stderr, "ft_malcolm: duplicate flag detected\n");
+            return 0;
+        }
         cli_flags->verbose = 1;
         cli_flags->force = 1;
         return 15;
@@ -186,7 +198,6 @@ int take_input(char *arg, raw_input_t *raw_input, int order, int IP_format) {
 }
 
 
-// TODO: need to check if RET will somewhere have different value than 0, if not can remove last check in main function.
 int check_input(char *arg, raw_input_t *raw_input, int order) {
     if (arg[0] == '-')
         return check_flag(arg, raw_input->flags);
@@ -217,15 +228,10 @@ int check_args(char **argv, int argc, raw_input_t *raw_input) {
                         raw_input->flags->help = 1;
                         return 0;
     }
-    if (argc < 5 || argc > 7) {
-        fprintf(stderr, "Usage: ./ft_malcolm [flags] <source_ip> <source_mac> <target_ip> <target_mac> [flags]\n");
-        return 1;
-    }
     int order = 0;
     int value = 0;
     for (int i = 1; i < argc; i++) {
         value = check_input(argv[i], raw_input, order);
-        // TODO: check for double prints from check_input function.
         if (value == 0) {
             fprintf(stderr, "Try './ft_malcolm --help' for more information\n");
             return 1;
